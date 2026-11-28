@@ -1,0 +1,186 @@
+name: neuplace-ce
+
+x-ce-image: &ce-image ${NEUPLACE_IMAGE:-ghcr.io/kaanguryuva/neuplace-ce}:${NEUPLACE_VERSION:?NEUPLACE_VERSION is required}
+
+x-app-env: &app-env
+  DB_CONNECTION: mysql
+  DB_HOST: mysql
+  DB_PORT: "3306"
+  DB_DATABASE: neuplace
+  DB_USERNAME: neuplace
+  REDIS_CLIENT: phpredis
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_DB: "0"
+  REDIS_CACHE_DB: "1"
+  REVERB_BROADCAST_HOST: reverb
+  REVERB_BROADCAST_PORT: "8080"
+  REVERB_BROADCAST_SCHEME: http
+
+services:
+  mysql:
+    image: mysql:8
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: neuplace
+      MYSQL_USER: neuplace
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD is required}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - backups:/backups
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - internal
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - internal
+
+  migrate:
+    image: *ce-image
+    command: migrate
+    restart: "no"
+    env_file: .env
+    environment: *app-env
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - storage-public:/var/www/html/storage/app/public
+      - storage-private:/var/www/html/storage/app/private
+      - updater-requests:/var/www/html/storage/app/updater-requests
+    networks:
+      - internal
+
+  app:
+    image: *ce-image
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:80"
+    env_file: .env
+    environment: *app-env
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - storage-public:/var/www/html/storage/app/public
+      - storage-private:/var/www/html/storage/app/private
+      - updater-requests:/var/www/html/storage/app/updater-requests
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - internal
+
+  worker:
+    image: *ce-image
+    command: horizon
+    restart: unless-stopped
+    stop_grace_period: 60s
+    env_file: .env
+    environment: *app-env
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - storage-public:/var/www/html/storage/app/public
+      - storage-private:/var/www/html/storage/app/private
+    networks:
+      - internal
+
+  scheduler:
+    image: *ce-image
+    command: schedule
+    restart: unless-stopped
+    env_file: .env
+    environment: *app-env
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - storage-public:/var/www/html/storage/app/public
+      - storage-private:/var/www/html/storage/app/private
+    networks:
+      - internal
+
+  reverb:
+    image: *ce-image
+    command: reverb
+    restart: unless-stopped
+    env_file: .env
+    environment: *app-env
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - internal
+
+  updater:
+    image: ${NEUPLACE_UPDATER_IMAGE:-ghcr.io/kaanguryuva/neuplace-ce-updater}:${NEUPLACE_UPDATER_VERSION:?NEUPLACE_UPDATER_VERSION is required}
+    restart: unless-stopped
+    environment:
+      CE_IMAGE: ${NEUPLACE_IMAGE:-ghcr.io/kaanguryuva/neuplace-ce}
+      CE_VERSION_URL: ${CE_VERSION_URL:-https://neuplace.app/ce/latest.json}
+      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-neuplace-ce}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./docker-compose.yml:/project/docker-compose.yml:ro
+      - ./.env:/project/.env
+      - updater-requests:/updater-requests
+      - backups:/backups
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - internal
+
+volumes:
+  mysql-data:
+  redis-data:
+  storage-public:
+  storage-private:
+  backups:
+  updater-requests:
+
+networks:
+  internal:
