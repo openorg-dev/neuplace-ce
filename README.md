@@ -1,5 +1,3 @@
-![Neuplace Community Edition](.github/banner.png)
-
 # Neuplace Community Edition
 
 Neuplace Community Edition (CE) runs the full Neuplace application on your own machine or server using Docker Compose. All Pro features are enabled out of the box with billing hidden, sign-in uses your own Google OAuth client, and access is restricted to an explicit email allowlist.
