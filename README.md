@@ -83,7 +83,7 @@ From the directory containing `install.sh` and `docker-compose.yml`, run:
 The script fetches the latest digest-pinned release references from `https://neuplace.app/ce/latest.json` (or accepts explicit `--version-ref` and `--updater-ref` flags) and prompts you for six values:
 
 1. **Public `APP_URL`** — Default: `http://localhost`. For a domain, enter e.g. `https://neuplace.example.com`. Used to set `APP_URL`, `GOOGLE_LOGIN_REDIRECT_URI`, `REVERB_HOST/PORT/SCHEME`, and `SESSION_SECURE_COOKIE`.
-2. **Host HTTP port to bind on `127.0.0.1`** — Default: `8080`. Sets `APP_PORT`.
+2. **Host HTTP port to bind on `127.0.0.1`** — Default: `8080`. Sets `APP_PORT`. For a `localhost` or `127.0.0.1` URL without a port, the installer adds this port to `APP_URL` (e.g. `http://localhost:8080`); if the URL already has a different port, it stops with an error. Use the same `http://localhost:<port>` in your Google redirect URIs.
 3. **Google OAuth Client ID** — Sets `GOOGLE_CLIENT_ID`.
 4. **Google OAuth Client Secret** — Hidden prompt. Sets `GOOGLE_CLIENT_SECRET`.
 5. **Owner Google email address** — Sets `CE_ALLOWED_EMAILS`. The first address in this list is the installation owner and receives admin privileges (`ce-admin`).

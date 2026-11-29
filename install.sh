@@ -224,10 +224,12 @@ if [ -z "$authority" ]; then
   exit 1
 fi
 
+EXPLICIT_PORT=""
 case "$authority" in
   \[*\]:*)
     REVERB_HOST="${authority%%]:*}]"
     REVERB_PORT="${authority##*]:}"
+    EXPLICIT_PORT="$REVERB_PORT"
     ;;
   \[*\])
     REVERB_HOST="$authority"
@@ -240,6 +242,7 @@ case "$authority" in
   *:*)
     REVERB_HOST="${authority%:*}"
     REVERB_PORT="${authority##*:}"
+    EXPLICIT_PORT="$REVERB_PORT"
     ;;
   *)
     REVERB_HOST="$authority"
@@ -260,6 +263,21 @@ APP_PORT="$(prompt_line "Host HTTP port to bind on 127.0.0.1" "8080")"
 if ! printf '%s' "$APP_PORT" | grep -Eq '^[0-9]+$' || [ "$APP_PORT" -lt 1 ] || [ "$APP_PORT" -gt 65535 ]; then
   echo "Error: APP_PORT must be a number between 1 and 65535." >&2
   exit 1
+fi
+
+if [ "$REVERB_HOST" = "localhost" ] || [ "$REVERB_HOST" = "127.0.0.1" ]; then
+  if [ -n "$EXPLICIT_PORT" ]; then
+    if [ "$EXPLICIT_PORT" != "$APP_PORT" ]; then
+      echo "Error: APP_URL port ($EXPLICIT_PORT) does not match Host HTTP port ($APP_PORT). For $REVERB_HOST without a proxy, they must match." >&2
+      exit 1
+    fi
+  elif [ "$APP_PORT" != "80" ]; then
+    APP_URL="http://${REVERB_HOST}:${APP_PORT}"
+    REVERB_SCHEME="http"
+    REVERB_PORT="$APP_PORT"
+    SESSION_SECURE_COOKIE="false"
+    echo "Using APP_URL=${APP_URL} to match Host HTTP port ${APP_PORT}." >&2
+  fi
 fi
 
 GOOGLE_CLIENT_ID="$(prompt_line "Google OAuth Client ID")"
