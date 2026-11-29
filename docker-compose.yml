@@ -1,6 +1,6 @@
 name: neuplace-ce
 
-x-ce-image: &ce-image ${NEUPLACE_IMAGE:-ghcr.io/kaanguryuva/neuplace-ce}:${NEUPLACE_VERSION:?NEUPLACE_VERSION is required}
+x-ce-image: &ce-image ${NEUPLACE_IMAGE:-ghcr.io/openorg-dev/neuplace-ce}:${NEUPLACE_VERSION:?NEUPLACE_VERSION is required}
 
 x-app-env: &app-env
   DB_CONNECTION: mysql
@@ -156,10 +156,10 @@ services:
       - internal
 
   updater:
-    image: ${NEUPLACE_UPDATER_IMAGE:-ghcr.io/kaanguryuva/neuplace-ce-updater}:${NEUPLACE_UPDATER_VERSION:?NEUPLACE_UPDATER_VERSION is required}
+    image: ${NEUPLACE_UPDATER_IMAGE:-ghcr.io/openorg-dev/neuplace-ce-updater}:${NEUPLACE_UPDATER_VERSION:?NEUPLACE_UPDATER_VERSION is required}
     restart: unless-stopped
     environment:
-      CE_IMAGE: ${NEUPLACE_IMAGE:-ghcr.io/kaanguryuva/neuplace-ce}
+      CE_IMAGE: ${NEUPLACE_IMAGE:-ghcr.io/openorg-dev/neuplace-ce}
       CE_VERSION_URL: ${CE_VERSION_URL:-https://neuplace.app/ce/latest.json}
       COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-neuplace-ce}
     volumes:

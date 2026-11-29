@@ -18,7 +18,7 @@ Because the updater cannot safely recreate itself during a self-update (`docker 
 1. Verify the new updater image signature against your local `cosign.pub`:
    ```bash
    cosign verify --key cosign.pub --insecure-ignore-tlog=true \
-     ghcr.io/kaanguryuva/neuplace-ce-updater:<vX.Y.Z@sha256:...>
+     ghcr.io/openorg-dev/neuplace-ce-updater:<vX.Y.Z@sha256:...>
    ```
 2. Update `NEUPLACE_UPDATER_VERSION=<vX.Y.Z@sha256:...>` in `.env` (and pull any updated `docker-compose.yml` if needed).
 3. Recreate only the `updater` service:

@@ -7,7 +7,7 @@ Follow this guide in order: check prerequisites, create your Google OAuth creden
 ## Prerequisites
 
 - **Operating system:** Linux or macOS host with `bash`, `openssl`, `curl`, and `jq` installed (plus standard POSIX utilities `tr`, `sed`, `awk`, `grep`).
-  - **Architecture:** Published container images (`ghcr.io/kaanguryuva/neuplace-ce` and `ghcr.io/kaanguryuva/neuplace-ce-updater`) are built for **`linux/amd64` only**. ARM Macs (Apple Silicon) run them under Docker Desktop emulation.
+  - **Architecture:** Published container images (`ghcr.io/openorg-dev/neuplace-ce` and `ghcr.io/openorg-dev/neuplace-ce-updater`) are built for **`linux/amd64` only**. ARM Macs (Apple Silicon) run them under Docker Desktop emulation.
 - **Docker & Compose:** Docker Engine with the `docker compose` v2 plugin.
 - **Domain & ports:** For anything other than `http://localhost`, you need a domain name pointing to your server with ports **80** and **443** open for TLS. Neuplace itself binds only to `127.0.0.1:8080` (configurable) and does not expose MySQL or Redis to the host.
 - **Google account:** A Google account (personal Gmail or Google Workspace) to create your OAuth client in Google Cloud Console.
@@ -148,6 +148,14 @@ docker compose exec mysql sh -c 'mysqldump -u root -p"$MYSQL_ROOT_PASSWORD" --si
 docker compose pull app && docker compose run --rm --no-deps migrate && docker compose up -d --no-deps app worker scheduler reverb
 ```
 
+### Upgrading from v0.7.0 or v0.7.1
+
+Images moved from `ghcr.io/kaanguryuva/*` to `ghcr.io/openorg-dev/*` in v0.7.2, so a one-click update from v0.7.0 or v0.7.1 fails signature verification. To move while keeping all data:
+
+1. Keep your `.env` and Docker volumes.
+2. Replace `docker-compose.yml` with the one in this repository.
+3. In `.env`, set `NEUPLACE_VERSION=v0.7.2@<digest>` and `NEUPLACE_UPDATER_VERSION=v0.7.2@<updater_digest>` using the digests from `https://neuplace.app/ce/latest.json`, then run `docker compose pull && docker compose up -d`.
+
 ## Rollback and Restoring Backups
 
 If a new release fails the `/up` healthcheck or stability window, the updater automatically reverts `NEUPLACE_VERSION` in `.env` and restarts the previous containers.
@@ -182,7 +190,7 @@ The updater cannot safely recreate itself during a one-click update. When a new 
 
 ```bash
 cosign verify --key updater/cosign.pub --insecure-ignore-tlog=true \
-  ghcr.io/kaanguryuva/neuplace-ce-updater:<vX.Y.Z@sha256:...>
+  ghcr.io/openorg-dev/neuplace-ce-updater:<vX.Y.Z@sha256:...>
 
 # Update NEUPLACE_UPDATER_VERSION=<vX.Y.Z@sha256:...> in .env, then:
 docker compose pull updater && docker compose up -d --no-deps updater
@@ -194,10 +202,10 @@ You can verify both the application and updater container images directly with [
 
 ```bash
 cosign verify --key updater/cosign.pub --insecure-ignore-tlog=true \
-  ghcr.io/kaanguryuva/neuplace-ce:<vX.Y.Z@sha256:...>
+  ghcr.io/openorg-dev/neuplace-ce:<vX.Y.Z@sha256:...>
 
 cosign verify --key updater/cosign.pub --insecure-ignore-tlog=true \
-  ghcr.io/kaanguryuva/neuplace-ce-updater:<vX.Y.Z@sha256:...>
+  ghcr.io/openorg-dev/neuplace-ce-updater:<vX.Y.Z@sha256:...>
 ```
 
 ## Zero Telemetry
