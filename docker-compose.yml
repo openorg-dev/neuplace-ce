@@ -80,6 +80,9 @@ services:
       - "127.0.0.1:${APP_PORT:-8080}:80"
     env_file: .env
     environment: *app-env
+    # Lets Neuplace reach Ollama on this computer; Docker on Linux does not know the name by itself.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       mysql:
         condition: service_healthy
@@ -107,6 +110,8 @@ services:
     stop_grace_period: 60s
     env_file: .env
     environment: *app-env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       mysql:
         condition: service_healthy

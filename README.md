@@ -125,6 +125,20 @@ Open your `APP_URL` in a browser and sign in with Google using the owner email a
 docker compose up -d --no-deps app
 ```
 
+## Using Ollama for Auto Tagging
+
+Auto Tagging can use models on your own computer instead of Gemini. In **Settings > AI**, connect Ollama with this address:
+
+```
+http://host.docker.internal:11434
+```
+
+Neuplace runs in Docker, so `localhost` would point to its own container.
+
+On Linux, Ollama accepts connections only from the computer itself by default, so containers cannot reach it. Set `OLLAMA_HOST=0.0.0.0` for the Ollama service and restart it. Ollama has no password, so keep port 11434 closed to other networks with your firewall.
+
+If you installed an earlier version, download the current `docker-compose.yml` and run `docker compose up -d`.
+
 ## Updating Neuplace CE
 
 ### One-click updates (Settings → Updates)
