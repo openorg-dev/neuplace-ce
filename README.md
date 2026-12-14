@@ -58,7 +58,6 @@ Under **Data Access → Add or remove scopes**, you can add the scopes Neuplace 
 
 - `openid`, `email`, `profile` — Google sign-in
 - `https://www.googleapis.com/auth/gmail.readonly` — read-only Gmail category sync
-- `https://www.googleapis.com/auth/gmail.modify` — only if `GMAIL_READ_STATE_SYNC_ENABLED=true` (off by default)
 - `https://www.googleapis.com/auth/youtube.readonly` — YouTube subscriptions sync
 
 ### 4. Create the OAuth Client ID
