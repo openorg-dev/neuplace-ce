@@ -11,7 +11,7 @@ Follow this guide in order: check prerequisites, create your Google OAuth creden
 - **Docker & Compose:** Docker Engine with the `docker compose` v2 plugin.
 - **Domain & ports:** For anything other than `http://localhost`, you need a domain name pointing to your server with ports **80** and **443** open for TLS. Neuplace itself binds only to `127.0.0.1:8080` (configurable) and does not expose MySQL or Redis to the host.
 - **Google account:** A Google account (personal Gmail or Google Workspace) to create your OAuth client in Google Cloud Console.
-- **Gemini API key (optional):** Only needed if you want to enable Auto Tagging for your sources.
+- **AI provider (optional):** Auto Tagging needs Google Gemini (an API key) or Ollama on your own computer. The installer does not ask for it; the owner connects one later in **Settings > AI**.
 
 ## Download
 
@@ -58,7 +58,6 @@ Under **Data Access → Add or remove scopes**, you can add the scopes Neuplace 
 
 - `openid`, `email`, `profile` — Google sign-in
 - `https://www.googleapis.com/auth/gmail.readonly` — read-only Gmail category sync
-- `https://www.googleapis.com/auth/gmail.modify` — only if `GMAIL_READ_STATE_SYNC_ENABLED=true` (off by default)
 - `https://www.googleapis.com/auth/youtube.readonly` — YouTube subscriptions sync
 
 ### 4. Create the OAuth Client ID
@@ -80,14 +79,13 @@ From the directory containing `install.sh` and `docker-compose.yml`, run:
 ./install.sh
 ```
 
-The script fetches the latest digest-pinned release references from `https://neuplace.app/ce/latest.json` (or accepts explicit `--version-ref` and `--updater-ref` flags) and prompts you for six values:
+The script fetches the latest digest-pinned release references from `https://neuplace.app/ce/latest.json` (or accepts explicit `--version-ref` and `--updater-ref` flags) and prompts you for five values:
 
 1. **Public `APP_URL`** — Default: `http://localhost`. For a domain, enter e.g. `https://neuplace.example.com`. Used to set `APP_URL`, `GOOGLE_LOGIN_REDIRECT_URI`, `REVERB_HOST/PORT/SCHEME`, and `SESSION_SECURE_COOKIE`.
 2. **Host HTTP port to bind on `127.0.0.1`** — Default: `8080`. Sets `APP_PORT`. For a `localhost` or `127.0.0.1` URL without a port, the installer adds this port to `APP_URL` (e.g. `http://localhost:8080`); if the URL already has a different port, it stops with an error. Use the same `http://localhost:<port>` in your Google redirect URIs.
 3. **Google OAuth Client ID** — Sets `GOOGLE_CLIENT_ID`.
 4. **Google OAuth Client Secret** — Hidden prompt. Sets `GOOGLE_CLIENT_SECRET`.
 5. **Owner Google email address** — Sets `CE_ALLOWED_EMAILS`. The first address in this list is the installation owner and receives admin privileges (`ce-admin`).
-6. **Gemini API Key (optional)** — Press Enter to skip. Sets `GEMINI_API_KEY`. If left blank, Auto Tagging jobs are not dispatched.
 
 `install.sh` generates separate 32-byte random keys for `APP_KEY` and `GOOGLE_TOKEN_KEY`, plus random passwords and secrets for MySQL, Redis, and Reverb, writes `.env` with `chmod 600`, and refuses to overwrite an existing `.env`.
 
@@ -124,6 +122,20 @@ Open your `APP_URL` in a browser and sign in with Google using the owner email a
 ```bash
 docker compose up -d --no-deps app
 ```
+
+## Using Ollama for Auto Tagging
+
+Auto Tagging can use models on your own computer instead of Gemini. In **Settings > AI**, connect Ollama with this address:
+
+```
+http://host.docker.internal:11434
+```
+
+Neuplace runs in Docker, so `localhost` would point to its own container.
+
+On Linux, Ollama accepts connections only from the computer itself by default, so containers cannot reach it. Set `OLLAMA_HOST=0.0.0.0` for the Ollama service and restart it. Ollama has no password, so keep port 11434 closed to other networks with your firewall.
+
+If you installed an earlier version, download the current `docker-compose.yml` and run `docker compose up -d`.
 
 ## Updating Neuplace CE
 
@@ -212,7 +224,7 @@ cosign verify --key updater/cosign.pub --insecure-ignore-tlog=true \
 
 Neuplace Community Edition sends no usage analytics, error reports, or telemetry to Neuplace servers. The only outbound request to `neuplace.app` is a daily `GET https://neuplace.app/ce/latest.json` check at `04:30` (and hourly on a fresh install until the first manifest is cached).
 
-All other outbound traffic goes only to the services you connect or follow: Google OAuth/Gmail/YouTube, Gemini (only when `GEMINI_API_KEY` is set and Auto Tagging is enabled), your RSS feeds, and source favicons.
+All other outbound traffic goes only to the services you connect or follow: Google OAuth/Gmail/YouTube, the AI provider you connect in **Settings > AI**, Gemini or your own Ollama (only when Auto Tagging is enabled), your RSS feeds, and source favicons.
 
 ## Troubleshooting
 

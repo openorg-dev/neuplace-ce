@@ -4,12 +4,9 @@ Small single-purpose sidecar container that watches `/updater-requests/request`,
 
 ## Cosign Public Key
 
-`docker/updater/Dockerfile` copies `docker/updater/cosign.pub` into `/etc/neuplace-updater/cosign.pub` at build time.
+`cosign.pub` in this folder is the public key that release images are signed with. The updater image carries the same key and rejects any update it cannot verify with it.
 
-- No real signing key is committed in the repository until the release key-pair is generated (`cosign.pub.example` shows the expected format).
-- If `docker/updater/cosign.pub` is missing, building the updater image fails immediately.
-- `release-ce.yml` validates that `docker/updater/cosign.pub` exists and does not contain placeholder text before building or signing any release.
-- Without a valid public key at `COSIGN_PUBLIC_KEY` (default `/etc/neuplace-updater/cosign.pub`), `updater.sh` fails closed (`status=rejected`) and refuses to pull or apply any update.
+The updater's source, Dockerfile and tests are in [openorg-dev/neuplace](https://github.com/openorg-dev/neuplace) under `docker/updater/` and `tests/ce-updater/`.
 
 ## Updating the Updater Container
 
@@ -25,20 +22,3 @@ Because the updater cannot safely recreate itself during a self-update (`docker 
    ```bash
    docker compose pull updater && docker compose up -d --no-deps updater
    ```
-
-## Testing
-
-Fast stubbed scenarios (runs in PR CI):
-```bash
-bash tests/ce-updater/run.sh
-```
-
-Full Docker + Cosign + local `registry:2` + MySQL E2E scenarios (runs in `release-ce.yml` against the built candidate images):
-```bash
-# Build candidate images locally first (use a temporary cosign.pub for updater; e2e.sh mounts its own test key):
-docker build -f docker/app/Dockerfile --target ce -t neuplace-ce:candidate .
-tmp=$(mktemp -d) && cp docker/updater/Dockerfile docker/updater/updater.sh "$tmp/" && cp docker/updater/cosign.pub.example "$tmp/cosign.pub"
-docker build -t neuplace-ce-updater:candidate "$tmp" && rm -rf "$tmp"
-
-bash tests/ce-updater/e2e.sh neuplace-ce:candidate neuplace-ce-updater:candidate
-```

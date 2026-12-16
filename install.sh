@@ -295,8 +295,6 @@ if [ -z "$OWNER_EMAIL" ] || ! printf '%s' "$OWNER_EMAIL" | grep -Eq '^[^[:space:
   exit 1
 fi
 
-GEMINI_API_KEY="$(prompt_secret "Gemini API Key (optional, press Enter to skip)" "false")"
-
 # Values are written unquoted into .env; refuse characters the Compose
 # .env parser would cut or expand (whitespace, quotes, #, $, backslash, backtick).
 assert_env_safe() {
@@ -318,14 +316,13 @@ REVERB_APP_ID="$(openssl rand -hex 8)"
 REVERB_APP_KEY="$(openssl rand -hex 16)"
 REVERB_APP_SECRET="$(openssl rand -hex 32)"
 
-for pair in "APP_URL=$APP_URL" "GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID" "GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" "OWNER_EMAIL=$OWNER_EMAIL" "GEMINI_API_KEY=$GEMINI_API_KEY" "NEUPLACE_VERSION=$NEUPLACE_VERSION" "NEUPLACE_UPDATER_VERSION=$NEUPLACE_UPDATER_VERSION"; do
+for pair in "APP_URL=$APP_URL" "GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID" "GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" "OWNER_EMAIL=$OWNER_EMAIL" "NEUPLACE_VERSION=$NEUPLACE_VERSION" "NEUPLACE_UPDATER_VERSION=$NEUPLACE_UPDATER_VERSION"; do
   assert_env_safe "${pair%%=*}" "${pair#*=}"
 done
 
 umask 077
 cat > "$ENV_FILE" <<EOF
 COMPOSE_PROJECT_NAME=neuplace-ce
-NEUPLACE_EDITION=ce
 NEUPLACE_VERSION=${NEUPLACE_VERSION}
 NEUPLACE_UPDATER_VERSION=${NEUPLACE_UPDATER_VERSION}
 
@@ -372,7 +369,6 @@ GOOGLE_LOGIN_REDIRECT_URI=${APP_URL}/auth/google/callback
 GOOGLE_TOKEN_KEY=${GOOGLE_TOKEN_KEY}
 
 CE_ALLOWED_EMAILS=${OWNER_EMAIL}
-GEMINI_API_KEY=${GEMINI_API_KEY}
 
 REVERB_APP_ID=${REVERB_APP_ID}
 REVERB_APP_KEY=${REVERB_APP_KEY}
@@ -392,3 +388,4 @@ echo "     ${APP_URL}/google/callback        (Gmail and YouTube access)"
 echo "  2. Start Neuplace CE from this folder (next to docker-compose.yml):"
 echo "     docker compose up -d"
 echo "  3. Local HTTP endpoint is bound to 127.0.0.1:${APP_PORT} (place behind a TLS reverse proxy for public access)."
+echo "  4. Optional: after signing in as the owner, choose an AI provider in Settings > AI to enable automatic source tagging."
